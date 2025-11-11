@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wearable Health Monitoring</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * {
+    font-family: 'Inter', sans-serif;
+    margin: 0; padding: 0; box-sizing: border-box;
+  }
+  body {
+    background: #eef3f8;
+    color: #222;
+  }
+  header {
+    background: linear-gradient(90deg, #007bff, #00c3ff);
+    color: white; text-align: center; padding: 15px; font-size: 1.6rem;
+    font-weight: 700;
+  }
+  .container {
+    width: 90%; max-width: 700px; margin: 30px auto; background: white;
+    padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  h2 {
+    text-align: center; margin-bottom: 10px;
+  }
+  button {
+    background: #007bff; color: white; border: none; padding: 10px 20px;
+    border-radius: 8px; font-weight: 600; cursor: pointer; margin-bottom: 10px;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 15px; margin-top: 10px;
+  }
+  .card {
+    background: #f5f9ff; padding: 15px; border-radius: 12px;
+    text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .card h3 { font-size: 1.2rem; margin-bottom: 5px; color: #007bff; }
+  .value { font-size: 1.4rem; font-weight: 700; }
+  .unit { font-size: 0.9rem; color: #666; }
+  .alert {
+    margin-top: 15px;
+    background: #ffe4e4;
+    color: #b30000;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .precautions {
+    background: #fff8d9;
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 10px;
+  }
+  footer {
+    text-align: center; margin-top: 25px; font-size: 0.9rem; color: #666;
+  }
+</style>
+</head>
+<body>
+  <header>🩺 Wearable Health Monitoring Dashboard</header>
+  <div class="container">
+    <h2>Live Health Stats</h2>
+    <div style="text-align:center;">
+      <button onclick="connectBluetooth()">🔗 Connect Bluetooth Device</button>
+    </div>
+
+    <div class="stats">
+      <div class="card"><h3>Heart Rate</h3><div class="value" id="hrVal">--</div><div class="unit">bpm</div></div>
+      <div class="card"><h3>SpO₂</h3><div class="value" id="spo2Val">--</div><div class="unit">%</div></div>
+      <div class="card"><h3>Temperature</h3><div class="value" id="tempVal">--</div><div class="unit">°C</div></div>
+      <div class="card"><h3>Respiration</h3><div class="value" id="rrVal">--</div><div class="unit">breaths/min</div></div>
+    </div>
+
+    <div id="alertBox" class="alert" style="display:none;"></div>
+    <div id="precautionBox" class="precautions" style="display:none;"></div>
+  </div>
+
+  <footer>© 2025 SmartCare | Educational Demo Only</footer>
+
+  <script>
+    // --- Bluetooth connection ---
+    async function connectBluetooth() {
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: ['heart_rate'] }]
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService('heart_rate');
+        const charac = await service.getCharacteristic('heart_rate_measurement');
+        charac.startNotifications();
+        charac.addEventListener('characteristicvaluechanged', handleHeartRate);
+
+        alert(`✅ Connected to ${device.name || "Health Device"}`);
+      } catch (error) {
+        alert("⚠️ Bluetooth connection failed: " + error);
+      }
+    }
+
+    // --- Handle heart rate data ---
+    function handleHeartRate(event) {
+      const value = event.target.value;
+      const heartRate = value.getUint8(1);
+      const spo2 = 95 + Math.random() * 5;
+      const temp = 36 + Math.random() * 1.5;
+      const rr = 16 + Math.random() * 4;
+
+      document.getElementById('hrVal').innerText = Math.round(heartRate);
+      document.getElementById('spo2Val').innerText = Math.round(spo2);
+      document.getElementById('tempVal').innerText = temp.toFixed(1);
+      document.getElementById('rrVal').innerText = Math.round(rr);
+
+      checkHealthStatus(heartRate, spo2, temp, rr);
+    }
+
+    // --- Check Health Status and Show Alerts ---
+    function checkHealthStatus(hr, spo2, temp, rr) {
+      const alertBox = document.getElementById('alertBox');
+      const precautionBox = document.getElementById('precautionBox');
+      alertBox.style.display = "none";
+      precautionBox.style.display = "none";
+
+      if (hr > 110 || hr < 55 || spo2 < 92 || temp > 38) {
+        alertBox.style.display = "block";
+        precautionBox.style.display = "block";
+
+        alertBox.innerText = "⚠️ Danger Alert! Abnormal health readings detected.";
+
+        // --- Healthcare precautions ---
+        let precautions = "<strong>Health Precautions:</strong><ul>";
+        if (hr > 110) {
+          precautions += "<li>Rest immediately and avoid caffeine or stress.</li>";
+          precautions += "<li>Hydrate yourself and check if you feel dizzy or anxious.</li>";
+        }
+        if (hr < 55) {
+          precautions += "<li>Check for fatigue or dizziness; warm up before physical activity.</li>";
+          precautions += "<li>If persistent, consult a doctor.</li>";
+        }
+        if (spo2 < 92) {
+          precautions += "<li>Take deep breaths, sit upright, and move to a well-ventilated area.</li>";
+          precautions += "<li>Seek medical help if breathlessness continues.</li>";
+        }
+        if (temp > 38) {
+          precautions += "<li>Drink plenty of water and rest in a cool place.</li>";
+          precautions += "<li>Monitor fever and avoid heavy meals; consult a doctor if it rises further.</li>";
+        }
+        precautions += "</ul>";
+        precautionBox.innerHTML = precautions;
+      }
+    }
+  </script>
+</body>
+</html>
